@@ -105,6 +105,79 @@ const DEFAULTS: Settings = {
 };
 
 const LOCAL_MODEL = 'qwen3.5:2b';
+// Window texts: Spanish follows the chosen language; everything else stays English.
+const UI = {
+  en: {
+    neural: 'Neural interface · online',
+    transcript: 'Transcript',
+    noMessages: 'No messages yet',
+    you: 'You',
+    system: 'System',
+    model: 'Model',
+    graphics: 'Graphics',
+    speed: 'Speed',
+    ears: 'Ears',
+    voice: 'Voice',
+    uptime: 'Uptime',
+    now: 'Now',
+    nothingYet: '{t.nothingYet}',
+    handsFree: 'Hands-free',
+    handsFreeOn: 'Hands-free on',
+    visionMode: 'Vision mode',
+    exitVision: 'Exit vision',
+    pilotMode: 'Pilot mode',
+    pilot: 'Pilot',
+    typeCommand: 'Type a command…',
+    standby: 'Standby',
+    listening: 'Listening',
+    listeningWake: 'Listening for “Ultron”',
+    followUp: 'Listening · follow-up',
+    processing: 'Processing',
+    speaking: 'Speaking',
+    connecting: 'connecting…',
+    noReply: 'no reply yet',
+    toFirstWord: 's to first word',
+    browser: 'Browser',
+    cloudFallback: 'Cloud · auto-fallback',
+    localOnly: 'Local only',
+    hint: 'Press Space, tap the core, or enable Hands-free to speak. You can also type below.',
+  },
+  es: {
+    neural: 'Interfaz neuronal · en línea',
+    transcript: 'Transcripción',
+    noMessages: 'Sin mensajes aún',
+    you: 'Tú',
+    system: 'Sistema',
+    model: 'Modelo',
+    graphics: 'Gráficos',
+    speed: 'Velocidad',
+    ears: 'Oído',
+    voice: 'Voz',
+    uptime: 'Activo',
+    now: 'Ahora',
+    nothingYet: 'Nada aún. Pídeme algo.',
+    handsFree: 'Manos libres',
+    handsFreeOn: 'Manos libres activo',
+    visionMode: 'Modo visión',
+    exitVision: 'Salir de visión',
+    pilotMode: 'Modo piloto',
+    pilot: 'Piloto',
+    typeCommand: 'Escribe un comando…',
+    standby: 'En espera',
+    listening: 'Escuchando',
+    listeningWake: 'Escuchando “Ultron”',
+    followUp: 'Escuchando · seguimiento',
+    processing: 'Procesando',
+    speaking: 'Hablando',
+    connecting: 'conectando…',
+    noReply: 'sin respuesta aún',
+    toFirstWord: 's a la primera palabra',
+    browser: 'Navegador',
+    cloudFallback: 'Nube · respaldo automático',
+    localOnly: 'Solo local',
+    hint: 'Pulsa Espacio, toca el núcleo o activa Manos libres para hablar. También puedes escribir abajo.',
+  },
+} as const;
 const ONSET_MS = 120;
 const MAX_UTTERANCE_MS = 20000;
 const IDLE_RECORDER_RESET_MS = 12000;
@@ -1622,18 +1695,19 @@ else if (s.lang === 'es-MX') u.lang = 'es-MX';
 
   // ------------------------------------------------------------------- view
   const accent = ACCENTS[settings.accent].c;
+  const t = settings.lang === 'es-MX' ? UI.es : UI.en;
   const listening = (!!streamRef.current || phoneEarsRef.current) && phase !== 'idle';
   const statusText = {
-    idle: 'Standby',
-    listening:
-      settings.wakeWord && now.getTime() >= awakeUntil
-        ? 'Listening for “Ultron”'
-        : settings.wakeWord
-          ? `Listening · follow-up ${Math.max(0, Math.ceil((awakeUntil - now.getTime()) / 1000))}s`
-          : 'Listening',
-    thinking: 'Processing',
-    speaking: 'Speaking',
-  }[phase];
+  idle: t.standby,
+  listening:
+    settings.wakeWord && now.getTime() >= awakeUntil
+      ? t.listeningWake
+      : settings.wakeWord
+        ? `${t.followUp} ${Math.max(0, Math.ceil((awakeUntil - now.getTime()) / 1000))}s`
+        : t.listening,
+  thinking: t.processing,
+  speaking: t.speaking,
+}[phase];
 
   return (
     <div
@@ -1753,7 +1827,7 @@ else if (s.lang === 'es-MX') u.lang = 'es-MX';
         <div>
           <div className="jv-brand">U·L·T·R·O·N</div>
           <div className="jv-sub">
-            {link === 'pc' ? 'Neural interface · online' : link === 'synced' ? 'Phone · linked to PC' : 'Phone · standalone'}
+            {link === 'pc' ? t.neural : link === 'synced' ? 'Phone · linked to PC' : 'Phone · standalone'}
           </div>
           <a className="jv-credit" href={`https://${REPO}`} target="_blank" rel="noopener noreferrer">
             Open Ultron · {REPO}
@@ -1795,16 +1869,16 @@ else if (s.lang === 'es-MX') u.lang = 'es-MX';
       <main className="jv-stage">
         <aside className={`jv-panel jv-log ${folded.log ? 'jv-folded' : ''}`} aria-label="Transcript">
           <button className="jv-fold" onClick={() => fold('log')} aria-expanded={!folded.log}>
-            <h2>Transcript</h2>
-            {folded.log && <span className="jv-sum">{[...log].reverse().find((l) => l.role !== 'system' && l.text)?.text ?? 'No messages yet'}</span>}
+            <h2>{t.transcript}</h2>
+            {folded.log && <span className="jv-sum">{[...log].reverse().find((l) => l.role !== 'system' && l.text)?.text ?? t.noMessages}</span>}
             <ChevronDown className="jv-chev" size={16} aria-hidden />
           </button>
           <div className="jv-body" inert={folded.log}>
           <div ref={logRef} className="jv-log-body" aria-live="polite">
-            {!log.some((l) => l.role !== 'system') && <p className="jv-hint">{transcriptStandbyHint(!!settings.autoListen, !!settings.wakeWord)}</p>}
+            {!log.some((l) => l.role !== 'system') && <p className="jv-hint">{settings.lang === 'es-MX' ? t.hint : transcriptStandbyHint(!!settings.autoListen, !!settings.wakeWord)}</p>}
             {log.map((l, i) => (l.role !== 'system' || isIgnoredNote(l.text)) && (
               <p key={i} className={`jv-line jv-${l.role}`}>
-                <b>{l.role === 'user' ? 'You' : l.role === 'ultron' ? 'Ultron' : 'System'}</b>
+                <b>{l.role === 'user' ? t.you : l.role === 'ultron' ? 'Ultron' : t.system}</b>
                 {l.text || <span className="jv-dots" aria-label="thinking">···</span>}
               </p>
             ))}
@@ -1839,11 +1913,11 @@ else if (s.lang === 'es-MX') u.lang = 'es-MX';
                 aria-pressed={!!settings.autoListen}
                 title="Hands-free mode: start listening automatically without pressing Space."
               >
-                <Mic size={16} aria-hidden /> {settings.autoListen ? 'Hands-free on' : 'Hands-free'}
+                <Mic size={16} aria-hidden /> {settings.autoListen ? t.handsFreeOn : t.handsFree}
               </button>
             )}
             <button className={`jv-vis-pill ${vision ? 'jv-on' : ''}`} onClick={() => setVision((v) => !v)} aria-pressed={vision}>
-              <Eye size={16} aria-hidden /> {vision ? 'Exit vision' : 'Vision mode'}
+              <Eye size={16} aria-hidden /> {vision ? t.exitVision : t.visionMode}
             </button>
             {!onPhone() && (
               <button
@@ -1852,7 +1926,7 @@ else if (s.lang === 'es-MX') u.lang = 'es-MX';
                 aria-pressed={!!pilot}
                 title="Pilot mode: tell Ultron what to do and it drives your mouse and keyboard. Esc twice stops it."
               >
-                <Crosshair size={16} aria-hidden /> {pilot ? `Pilot · ${pilot.slice(0, 28)}` : 'Pilot mode'}
+                <Crosshair size={16} aria-hidden /> {pilot ? `${t.pilot} · ${pilot.slice(0, 28)}` : t.pilotMode}
               </button>
             )}
           </div>
@@ -1862,7 +1936,7 @@ else if (s.lang === 'es-MX') u.lang = 'es-MX';
         <div className="jv-right">
         <aside className={`jv-panel jv-sys ${folded.sys ? 'jv-folded' : ''}`} aria-label="System status">
           <button className="jv-fold" onClick={() => fold('sys')} aria-expanded={!folded.sys}>
-            <h2>System</h2>
+            <h2>{t.system}</h2>
             {folded.sys && stats && (
               <span className="jv-sum jv-sum-meters">
                 <Meter mini label="CPU" pct={stats.cpu} />
@@ -1893,17 +1967,16 @@ else if (s.lang === 'es-MX') u.lang = 'es-MX';
             </div>
           )}
           <dl>
-            <dt>Model</dt>
-            <dd title={stats?.model}>{stats?.model ? stats.model.split('/').pop() : settings.model === 'ultron-free' ? 'Cloud · auto-fallback' : 'Local only'}</dd>
-            {stats?.gpu && <><dt>Graphics</dt><dd>{stats.gpu.name}</dd></>}
-            <dt>Speed</dt>
-            <dd>{!stats ? 'connecting…' : stats.reply_ms ? `${(stats.reply_ms / 1000).toFixed(1)} s to first word` : 'no reply yet'}</dd>
-            <dt>Ears</dt>
-            <dd>{settings.ears === 'browser' ? `Browser · ${settings.lang}` : 'Whisper · local'}</dd>
-            <dt>Voice</dt>
-            <dd>{settings.engine === 'ultron' ? 'Ultron' : settings.engine === 'browser' ? pickBrowserVoice(settings.browserVoice)?.name.replace(/^Microsoft /, '') || 'Browser' : `Kokoro · ${settings.kokoroVoice}`}</dd>
-            <dt>Uptime</dt>
-            <dd>{stats ? uptime(stats.uptime_s) : 'connecting…'}</dd>
+            <dt>{t.model}</dt>
+            <dd title={stats?.model}>{stats?.model ? stats.model.split('/').pop() : settings.model === 'ultron-free' ? t.cloudFallback : t.localOnly}</dd>
+            {stats?.gpu && <><dt>{t.graphics}</dt><dd>{stats.gpu.name}</dd></>}
+            <dt>{t.speed}</dt>
+            <dd>{!stats ? t.connecting : stats.reply_ms ? `${(stats.reply_ms / 1000).toFixed(1)} ${t.toFirstWord}` : t.noReply}</dd>
+            <dd>{settings.ears === 'browser' ? `${t.browser} · ${settings.lang}` : 'Whisper · local'}</dd>
+            <dt>{t.voice}</dt>
+            <dd>{settings.engine === 'ultron' ? 'Ultron' : settings.engine === 'browser' ? pickBrowserVoice(settings.browserVoice)?.name.replace(/^Microsoft /, '') || t.browser : `Kokoro · ${settings.kokoroVoice}`}</dd>
+            <dt>{t.uptime}</dt>
+            <dd>{stats ? uptime(stats.uptime_s) : t.connecting}</dd>
           </dl>
           </div>
           </div>
@@ -1911,7 +1984,7 @@ else if (s.lang === 'es-MX') u.lang = 'es-MX';
 
         <aside className={`jv-panel jv-now ${folded.now ? 'jv-folded' : ''}`} aria-label="What Ultron is doing" aria-live="polite">
           <button className="jv-fold" onClick={() => fold('now')} aria-expanded={!folded.now}>
-            <h2>Now</h2>
+            <h2>{t.now}</h2>
             <span className="jv-sum"><span className={`jv-pulse jv-pulse-${phase}`} />{statusText}</span>
             <ChevronDown className="jv-chev" size={16} aria-hidden />
           </button>
@@ -1926,7 +1999,7 @@ else if (s.lang === 'es-MX') u.lang = 'es-MX';
                   <span title={a.result}>{a.result.replace(/^UNTRUSTED DATA from ([^:]+):.*/s, '$1')}</span>
                 </li>
               ))}
-              {!stats?.actions?.length && <li className="jv-hint">Nothing yet. Ask me to do something.</li>}
+              {!stats?.actions?.length && <li className="jv-hint">{t.nothingYet}</li>}
             </ol>
           </div>
           </div>
@@ -2023,7 +2096,7 @@ else if (s.lang === 'es-MX') u.lang = 'es-MX';
           </div>
         )}
         <label className="sr-only" htmlFor="jv-input">Message Ultron</label>
-        <input id="jv-input" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Type a command…" autoComplete="off" />
+        <input id="jv-input" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t.typeCommand} autoComplete="off" />
         <button type="submit" className="jv-icon" aria-label="Send" disabled={!draft.trim()}>
           <Send size={18} />
         </button>
