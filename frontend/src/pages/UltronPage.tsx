@@ -155,7 +155,6 @@ function systemPrompt(s: Settings, brief = false): string {
   s.lang === 'es-MX'
     ? 'Always reply in Mexican Spanish, whatever language the request is in. Address the user as "señor".'
     : s.lang === 'pt-BR'
-    s.lang === 'pt-BR'
       ? 'Always reply in Brazilian Portuguese, whatever language the request is in. Address the user as "senhor".'
       : s.lang === 'hi-IN'
       ? 'Reply in simple spoken Hindi written in Devanagari script (keep English tech words in Latin letters).'
