@@ -1082,7 +1082,8 @@ _TEXT_CALL_START = re.compile(r"<(tool_call|function=)")
 # word on a GTX 1650), so plain pattern matching is the fast path. Patterns are
 # anchored to the whole sentence: anything longer or compound goes to the cloud.
 _FILLER = re.compile(
-    r"^\W*((hey|ok|okay)\s+)?(ultron\W+)?(please\s+|can you\s+|could you\s+)?|\W*(please|ultron|sir)?\W*$",
+    r"^\W*((hey|ok|okay|hola|oye)\s+)?(ultr[oó]n\W+)?(please\s+|can you\s+|could you\s+|por favor\s+|puedes\s+)?|"
+    r"\W*(please|ultr[oó]n|sir|por favor|señor)?\W*$",
     re.I,
 )
 _N = r"(\d{1,3})\s*(%|percent)?"
@@ -1207,15 +1208,37 @@ def _pilot(on: bool) -> str:
     return pilot_mode.set_on(on)
 
 
+def _hora_es() -> str:
+    now = datetime.now()
+    return f"Son las {now:%I:%M %p}.".replace(" 0", " ").replace("AM", "a. m.").replace("PM", "p. m.")
+
+
+def _fecha_es() -> str:
+    now = datetime.now()
+    dias = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+    meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+             "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+    return f"Hoy es {dias[now.weekday()]} {now.day} de {meses[now.month - 1]} de {now.year}."
+
+
+
 _INSTANT: list[tuple[re.Pattern[str], Any]] = [
-    (
-        re.compile(
-            r"(please )?(exit|close|stop|end|leave|turn off|switch off|quit) "
-            r"(the )?pilot( mode)?( please)?[.!]?",
-            re.I,
-        ),
-        lambda m: _pilot(False),
+(
+    re.compile(
+        r"(please )?(exit|close|stop|end|leave|turn off|switch off|quit) "
+        r"(the )?pilot( mode)?( please)?[.!]?",
+        re.I,
     ),
+    lambda m: _pilot(False),
+),
+(
+    re.compile(
+        r"(please )?((open|start|turn on|switch to|go to|enter) )?(the )?"
+        r"pilot mode( on)?( please)?[.!]?",
+        re.I,
+    ),
+    lambda m: _pilot(True),
+),
     (
         re.compile(
             r"(please )?((open|start|turn on|switch to|go to|enter) )?(the )?"
@@ -1342,6 +1365,20 @@ _INSTANT: list[tuple[re.Pattern[str], Any]] = [
         lambda m: f"It's {datetime.now():%I:%M %p}.".replace(" 0", " "),
     ),
     (
+    re.compile(
+        r"(qué|que) hora es( ahora)?|dime la hora|la hora( por favor)?",
+        re.I,
+    ),
+    lambda m: _hora_es(),
+),
+(
+    re.compile(
+        r"(qué|que) (día|dia|fecha) es( hoy)?|dime la fecha|fecha de hoy",
+        re.I,
+    ),
+    lambda m: _fecha_es(),
+),
+    (
         re.compile(
             r"what('?s| is) (the )?(date|day)( today)?|what day is (it|today)|today'?s date",
             re.I,
@@ -1352,6 +1389,28 @@ _INSTANT: list[tuple[re.Pattern[str], Any]] = [
         re.compile(rf"(set )?(the )?volume (to |at )?{_N}", re.I),
         lambda m: ("media_control", {"action": "set_volume", "level": int(m.group(4))}),
     ),
+    (
+    re.compile(rf"(pon|ajusta|deja) el volumen (en|a|al) {_N}", re.I),
+    lambda m: ("media_control", {"action": "set_volume", "level": int(m.group(3))}),
+),
+(
+    re.compile(
+        r"(sube|aumenta|baja|disminuye|reduce) el volumen|volumen (arriba|abajo)",
+        re.I,
+    ),
+    lambda m: (
+        "media_control",
+        {
+            "action": "volume_down"
+            if re.search(r"baja|disminuye|reduce|abajo", m.group(0), re.I)
+            else "volume_up"
+        },
+    ),
+),
+(
+    re.compile(r"(silencia|quita el sonido|pon silencio|activa el sonido)", re.I),
+    lambda m: ("media_control", {"action": "mute"}),
+),
     (
         re.compile(
             r"(turn )?(the )?volume (up|down)|(increase|raise) (the )?volume|(decrease|lower|reduce) (the )?volume",
@@ -1465,9 +1524,9 @@ _INSTANT: list[tuple[re.Pattern[str], Any]] = [
         ),
     ),
     (
-        re.compile(r"(open|launch|start) ([a-z][a-z ]{1,30})", re.I),
-        lambda m: ("open_app", {"name": m.group(2).strip()}),
-    ),
+    re.compile(r"(open|launch|start|abre|abrir|inicia|ejecuta) ([a-záéíóúñ][a-záéíóúñ ]{1,30})", re.I),
+    lambda m: ("open_app", {"name": m.group(2).strip()}),
+),
 ]
 
 
