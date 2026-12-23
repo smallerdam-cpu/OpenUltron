@@ -194,6 +194,20 @@ _ALIASES = {
     "vscode": "code",
     "visual studio code": "code",
     "control panel": "control",
+    # Spanish names people actually say
+"recortes": "snippingtool",
+"herramienta recortes": "snippingtool",
+"calculadora": "calc",
+"bloc de notas": "notepad",
+"explorador de archivos": "explorer",
+"explorador": "explorer",
+"archivos": "explorer",
+"configuración": "ms-settings:",
+"configuracion": "ms-settings:",
+"administrador de tareas": "taskmgr",
+"panel de control": "control",
+"símbolo del sistema": "cmd",
+"simbolo del sistema": "cmd",
 }
 
 
